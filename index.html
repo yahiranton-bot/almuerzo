@@ -30,6 +30,11 @@ input{width:100%;font-size:20px;padding:12px;border:1px solid #cfdcd3;border-rad
 .row{display:flex;gap:8px}.row input{flex:1}.row button{width:auto;margin:0;padding:0 18px;font-size:16px}
 .pulse{animation:p 1.4s infinite}@keyframes p{0%{box-shadow:0 0 0 0 rgba(0,132,61,.5)}70%{box-shadow:0 0 0 14px rgba(0,132,61,0)}100%{box-shadow:0 0 0 0 rgba(0,132,61,0)}}
 .hide{display:none}
+.lab{background:#00843D;color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lab small{display:block;font-size:12px;opacity:.85}.lab b{font-size:20px;display:block;word-break:break-word}
+.lab button{background:#fff;color:#00843D;border:0;border-radius:10px;padding:10px 12px;font-weight:bold;font-size:14px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{border:1px solid #00843D;background:#fff;color:#00692A;border-radius:20px;padding:9px 13px;font-size:15px}
+#gLab{text-transform:uppercase}
 </style></head><body>
 <header><h1>Control de Almuerzo<small id="hsub">Fundo El Edén</small></h1><button id="salir" class="hide" onclick="salir()">Salir</button></header>
 <main>
@@ -46,6 +51,15 @@ input{width:100%;font-size:20px;padding:12px;border:1px solid #cfdcd3;border-rad
   <!-- LECTURA -->
   <section id="vMain" class="hide">
     <div class="cnt"><div><b id="cMios">0</b><span>Leídos por mí hoy</span></div><div><b id="cTot">0</b><span>Total del fundo hoy</span></div><div><b id="cPend">0</b><span>Por subir</span></div></div>
+    <div style="height:12px"></div>
+    <div class="card" id="cLab">
+      <b style="font-size:16px;color:#00692A">¿Qué labor está realizando este grupo?</b>
+      <div class="row" style="margin-top:10px"><input id="gLab" list="dlLab" placeholder="Escribe la labor" autocomplete="off" maxlength="60" onkeydown="if(event.key=='Enter')grupo()"><datalist id="dlLab"></datalist></div>
+      <div class="chips" id="chips"></div>
+      <button class="btn" onclick="grupo()">▶ Empezar grupo</button>
+      <div class="msg" id="gMsg"></div>
+    </div>
+    <div class="lab hide" id="barLab"><div><small>Labor de este grupo</small><b id="bLab"></b><small id="bCnt"></small></div><button onclick="cerrar()">Terminar grupo</button></div>
     <button class="btn" id="scanBtn" onclick="iniciar()">📶 Empezar a leer pulseras</button>
     <div style="height:12px"></div>
     <div id="res"><div class="t">Listo</div><div class="d">Toca "Empezar a leer" y acerca las pulseras a la parte de atrás del celular.</div></div>
@@ -61,7 +75,7 @@ input{width:100%;font-size:20px;padding:12px;border:1px solid #cfdcd3;border-rad
 var API='https://script.google.com/macros/s/AKfycbygZa62bPDDAY2vWD1thBi_mNR4UY8yMW3SJe9IZgeZBJIJjKBOgm99Z7zufDZSqUnB/exec';
 var $=function(i){return document.getElementById(i)};
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-var SUP=LS.get('alm_sup',null), Q=LS.get('alm_q',[]), H=LS.get('alm_h',[]), leyendo=false, ultimo={d:'',t:0}, enviando=false;
+var LAB=LS.get('alm_lab',null), LABS=LS.get('alm_labs',[]), SUGS=[], SUP=LS.get('alm_sup',null), Q=LS.get('alm_q',[]), H=LS.get('alm_h',[]), leyendo=false, ultimo={d:'',t:0}, enviando=false;
 
 function hoyLima(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function horaLima(){return new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())}
@@ -84,10 +98,29 @@ function login(){var d=dniN($('lDni').value),p=$('lPin').value.trim();$('lMsg').
     if(!j.ok){$('lMsg').textContent=j.msg||'No se pudo ingresar.';return}
     SUP={dni:d,pin:p,nombre:j.nombre,area:j.area};LS.set('alm_sup',SUP);contadores(j.hoy);vista()
   }).catch(function(){$('lBtn').disabled=false;$('lBtn').textContent='Ingresar';$('lMsg').textContent='Sin conexión. Intenta de nuevo cuando tengas señal.'})}
-function salir(){if(Q.length&&!confirmar())return;SUP=null;LS.set('alm_sup',null);location.reload()}
+function salir(){if(Q.length&&!confirmar())return;SUP=null;LS.set('alm_sup',null);LAB=null;LS.set('alm_lab',null);location.reload()}
 function confirmar(){$('net').textContent='Tienes '+Q.length+' lectura(s) por subir. Espera a tener señal antes de salir.';return false}
-function vista(){if(SUP){$('vLogin').classList.add('hide');$('vMain').classList.remove('hide');$('salir').classList.remove('hide');$('hsub').textContent=SUP.nombre+' · '+SUP.area;pintaHist();contadores()}
+function vista(){if(SUP){$('vLogin').classList.add('hide');$('vMain').classList.remove('hide');$('salir').classList.remove('hide');$('hsub').textContent=SUP.nombre+' · '+SUP.area;pintaLab();pintaHist();contadores()}
   else{$('vLogin').classList.remove('hide');$('vMain').classList.add('hide');$('salir').classList.add('hide')}}
+
+/* ---------- labor del grupo ---------- */
+function labN(t){return String(t||'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,60)}
+function labActiva(){if(LAB&&LAB.f!==hoyLima()){LAB=null;LS.set('alm_lab',null)}return LAB}
+function grupo(){var t=labN($('gLab').value);$('gMsg').textContent='';
+  if(t.length<3){$('gMsg').textContent='Escribe la labor que está realizando el grupo (mínimo 3 letras).';$('gLab').focus();return}
+  LAB={t:t,f:hoyLima(),n:0,ini:horaLima()};LS.set('alm_lab',LAB);
+  LABS=[t].concat(LABS.filter(function(x){return x!==t})).slice(0,12);LS.set('alm_labs',LABS);
+  $('gLab').value='';pintaLab();muestra('','Grupo: '+t,'Acerca las pulseras a la parte de atrás del celular.');if(!leyendo)iniciar()}
+function cerrar(){if(!LAB)return;var t=LAB.t,n=LAB.n;LAB=null;LS.set('alm_lab',null);pintaLab();
+  muestra('pend','Grupo terminado',t+' · '+n+' almuerzo(s)','Escribe la labor del siguiente grupo.');setTimeout(function(){$('gLab').focus()},100)}
+function usar(i){$('gLab').value=SUGL[i];grupo()}
+var SUGL=[];
+function pintaLab(){var L=labActiva();
+  $('cLab').classList.toggle('hide',!!L);$('barLab').classList.toggle('hide',!L);$('scanBtn').classList.toggle('hide',!L);
+  if(L){$('bLab').textContent=L.t;$('bCnt').textContent=L.n+' leído(s) en este grupo · desde '+String(L.ini||'').slice(0,5)}
+  SUGL=LABS.concat(SUGS.filter(function(x){return LABS.indexOf(x)<0}));
+  $('dlLab').innerHTML=SUGL.map(function(x){return'<option value="'+esc(x)+'">'}).join('');
+  $('chips').innerHTML=LABS.slice(0,6).map(function(x,i){return'<button onclick="usar('+i+')">'+esc(x)+'</button>'}).join('')}
 
 /* ---------- lectura NFC ---------- */
 function iniciar(){
@@ -103,15 +136,16 @@ function iniciar(){
       if(d.length!==8){muestra('err','Pulsera sin DNI','Escribe el DNI abajo.');beep(220,250);return}
       leida(d,nom,'NFC')};
   }).catch(function(e){muestra('err','No se activó la lectura NFC',(e&&e.name==='NotAllowedError')?'Debes permitir el uso de NFC a esta página (aparece un aviso de Chrome).':'Revisa que el NFC esté encendido. Detalle: '+(e&&e.message))})}
-function manual(){var d=dniN($('mDni').value);if(d.length!==8){muestra('err','DNI no válido','Debe tener 8 dígitos.');return}$('mDni').value='';leida(d,'','MANUAL')}
+function manual(){if(!labActiva()){muestra('err','Primero escribe la labor','Indica qué labor está realizando el grupo.');return}var d=dniN($('mDni').value);if(d.length!==8){muestra('err','DNI no válido','Debe tener 8 dígitos.');return}$('mDni').value='';leida(d,'','MANUAL')}
 
 function leida(d,nom,origen){
+  if(!labActiva()){muestra('err','Primero escribe la labor','Indica qué labor está realizando el grupo y toca Empezar grupo.');beep(220,250);return}
   var ahora=Date.now();if(ultimo.d===d&&ahora-ultimo.t<4000)return; ultimo={d:d,t:ahora};
   var f=hoyLima(),prev=H.filter(function(x){return x.f===f&&x.dni===d&&(x.st==='ok'||x.st==='pend')})[0];
-  if(prev){muestra('rep','⚠ YA ALMORZÓ HOY',(nom||prev.nom||'')+' · DNI '+d,'Registrado a las '+prev.h.slice(0,5));if(navigator.vibrate)navigator.vibrate([120,80,120]);beep(440,140,2);return}
-  var it={id:uid(),dni:d,nom:nom,f:f,h:horaLima(),o:origen};
+  if(prev){muestra('rep','⚠ YA ALMORZÓ HOY',(nom||prev.nom||'')+' · DNI '+d,'Registrado a las '+prev.h.slice(0,5)+(prev.lab?' · '+prev.lab:''));if(navigator.vibrate)navigator.vibrate([120,80,120]);beep(440,140,2);return}
+  var it={id:uid(),dni:d,nom:nom,f:f,h:horaLima(),o:origen,lab:LAB.t};LAB.n++;LS.set('alm_lab',LAB);pintaLab();
   Q.push(it);LS.set('alm_q',Q);
-  H.unshift({id:it.id,dni:d,nom:nom,f:f,h:it.h,st:'pend'});H=H.slice(0,80);LS.set('alm_h',H);
+  H.unshift({id:it.id,dni:d,nom:nom,f:f,h:it.h,st:'pend',lab:LAB.t});H=H.slice(0,80);LS.set('alm_h',H);
   muestra('ok','✓ REGISTRADO',nom||('DNI '+d),'DNI '+d+' · '+it.h.slice(0,5));if(navigator.vibrate)navigator.vibrate(150);beep(880,120);
   pintaHist();contadores();enviar()}
 
@@ -124,7 +158,7 @@ function enviar(){
     Q=Q.filter(function(x){return!mapa[x.id]});LS.set('alm_q',Q);
     H.forEach(function(h){var r=mapa[h.id];if(!r)return;
       if(r.st==='ok'){h.st='ok';if(r.area)h.area=r.area}
-      else if(r.st==='repetido'){h.st='rep';h.info='Ya registrado a las '+String(r.h).slice(0,5)+' por '+r.sup;
+      else if(r.st==='repetido'){h.st='rep';h.info='Ya registrado a las '+String(r.h).slice(0,5)+' por '+r.sup+(r.lab?' ('+r.lab+')':'');if(LAB&&h.lab===LAB.t&&LAB.n>0){LAB.n--;LS.set('alm_lab',LAB);pintaLab()}
         if(H[0]&&H[0].id===h.id)muestra('rep','⚠ YA ALMORZÓ HOY',(h.nom||'DNI '+h.dni),'Lo registró '+r.sup+' a las '+String(r.h).slice(0,5));beep(440,140,2)}
       else{h.st='err';h.info=r.msg||'Error'}});
     LS.set('alm_h',H);pintaHist();contadores(j.hoy);$('net').textContent='Conectado · último envío '+horaLima().slice(0,5);
@@ -136,13 +170,13 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)envi
 /* ---------- pantalla ---------- */
 function muestra(cls,t,n,d){var e=$('res');e.className=cls;e.innerHTML='<div class="t">'+esc(t)+'</div>'+(n?'<div class="n">'+esc(n)+'</div>':'')+(d?'<div class="d">'+esc(d)+'</div>':'')}
 var SRV={mios:null,total:null,fecha:''};
-function contadores(h){if(h){SRV=h}var f=hoyLima(),loc=H.filter(function(x){return x.f===f&&(x.st==='ok'||x.st==='pend')}).length;
+function contadores(h){if(h){SRV=h;if(h.labs){SUGS=h.labs;pintaLab()}}var f=hoyLima(),loc=H.filter(function(x){return x.f===f&&(x.st==='ok'||x.st==='pend')}).length;
   var pend=Q.length;$('cPend').textContent=pend;
   $('cMios').textContent=SRV.fecha===f&&SRV.mios!=null?Math.max(SRV.mios+pend,loc):loc;
   $('cTot').textContent=SRV.fecha===f&&SRV.total!=null?SRV.total+pend:'—'}
 function pintaHist(){var f=hoyLima();$('hist').innerHTML=H.filter(function(x){return x.f===f}).slice(0,30).map(function(x){
   var s=x.st==='ok'?'<span class="s g">✓ Subido</span>':x.st==='pend'?'<span class="s p">⏳ Por subir</span>':x.st==='rep'?'<span class="s a">⚠ Repetido</span>':'<span class="s r">✗ Error</span>';
-  return'<div><span>'+x.h.slice(0,5)+' · <b>'+esc(x.nom||'DNI '+x.dni)+'</b>'+(x.info?'<br><span class="note">'+esc(x.info)+'</span>':'')+'</span>'+s+'</div>'}).join('')||'<div class="note">Aún no hay lecturas hoy.</div>'}
+  return'<div><span>'+x.h.slice(0,5)+' · <b>'+esc(x.nom||'DNI '+x.dni)+'</b>'+(x.lab?'<br><span class="note">'+esc(x.lab)+'</span>':'')+(x.info?'<br><span class="note">'+esc(x.info)+'</span>':'')+'</span>'+s+'</div>'}).join('')||'<div class="note">Aún no hay lecturas hoy.</div>'}
 
 vista();if(SUP){api({a:'hoy'}).then(function(j){if(j.ok)contadores(j.hoy);else if(j.auth===false){$('net').textContent='Tu acceso ya no está activo.'}}).catch(function(){});enviar()}
 </script></body></html>

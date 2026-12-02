@@ -1,148 +1,33 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#00843D">
-<title>Almuerzo · Fundo El Edén</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba NFC · Almuerzo Edén</title>
 <style>
-*{box-sizing:border-box}
-body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#F4F8F5;color:#1d2b22;-webkit-tap-highlight-color:transparent}
-header{background:#00843D;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
-header h1{margin:0;font-size:18px}header small{display:block;font-size:12px;opacity:.9;font-weight:normal}
-header button{background:transparent;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
-main{padding:16px;max-width:520px;margin:auto}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-label{font-size:13px;color:#5f6b66;display:block;margin:10px 0 4px}
-input{width:100%;font-size:20px;padding:12px;border:1px solid #cfdcd3;border-radius:10px}
-.btn{width:100%;padding:18px;font-size:19px;border:0;border-radius:12px;background:#00843D;color:#fff;font-weight:bold;margin-top:12px}
-.btn.sec{background:#fff;color:#00843D;border:2px solid #00843D;font-size:16px;padding:12px}
-.btn.on{background:#00692A}
-.cnt{display:flex;gap:10px}.cnt div{flex:1;background:#fff;border-radius:12px;padding:12px;text-align:center}
-.cnt b{display:block;font-size:30px;color:#00843D}.cnt span{font-size:12px;color:#5f6b66}
-#res{border-radius:14px;padding:18px;text-align:center;min-height:120px;display:flex;flex-direction:column;justify-content:center;background:#fff;border:3px solid #e2e8e4;transition:all .2s}
-#res .t{font-size:24px;font-weight:bold}#res .n{font-size:19px;margin-top:6px}#res .d{font-size:15px;color:#5f6b66;margin-top:4px}
-#res.ok{background:#E8F5EC;border-color:#00843D}#res.ok .t{color:#00843D}
-#res.rep{background:#FFF6D6;border-color:#FFC20E}#res.rep .t{color:#8A6100}
-#res.err{background:#FDE8E8;border-color:#E2231A}#res.err .t{color:#E2231A}
-#res.pend{background:#EEF3FB;border-color:#2F4FA2}#res.pend .t{color:#2F4FA2}
-.hist{font-size:14px}.hist div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef2ef;gap:8px}
-.hist .s{font-size:12px;white-space:nowrap}.g{color:#00843D}.a{color:#8A6100}.p{color:#2F4FA2}.r{color:#E2231A}
-.msg{font-size:14px;margin-top:8px;color:#E2231A}.note{font-size:12px;color:#5f6b66;margin-top:8px}
-.row{display:flex;gap:8px}.row input{flex:1}.row button{width:auto;margin:0;padding:0 18px;font-size:16px}
-.pulse{animation:p 1.4s infinite}@keyframes p{0%{box-shadow:0 0 0 0 rgba(0,132,61,.5)}70%{box-shadow:0 0 0 14px rgba(0,132,61,0)}100%{box-shadow:0 0 0 0 rgba(0,132,61,0)}}
-.hide{display:none}
+body{font-family:Arial,sans-serif;margin:0;padding:18px;background:#F4F8F5;color:#1d2b22}
+h1{font-size:20px;color:#00843D;margin:0 0 6px}p{font-size:14px;line-height:1.4}
+button{width:100%;padding:18px;font-size:18px;border:0;border-radius:12px;background:#00843D;color:#fff;margin:10px 0;font-weight:bold}
+#out{background:#fff;border-radius:12px;padding:14px;min-height:90px;font-size:15px;border:1px solid #d5e3d9;white-space:pre-wrap}
+.ok{color:#00843D;font-weight:bold;font-size:22px}.err{color:#E2231A;font-weight:bold}.n{font-size:12px;color:#666}
 </style></head><body>
-<header><h1>Control de Almuerzo<small id="hsub">Fundo El Edén</small></h1><button id="salir" class="hide" onclick="salir()">Salir</button></header>
-<main>
-  <!-- LOGIN -->
-  <section id="vLogin" class="card">
-    <h2 style="margin:0 0 4px;font-size:18px;color:#00692A">Ingreso de supervisor</h2>
-    <div class="note">Solo una vez en este celular. Luego entra directo.</div>
-    <label>DNI del supervisor</label><input id="lDni" inputmode="numeric" maxlength="8" autocomplete="off">
-    <label>PIN (4 dígitos)</label><input id="lPin" inputmode="numeric" maxlength="6" type="password" autocomplete="off">
-    <button class="btn" id="lBtn" onclick="login()">Ingresar</button>
-    <div class="msg" id="lMsg"></div>
-  </section>
-
-  <!-- LECTURA -->
-  <section id="vMain" class="hide">
-    <div class="cnt"><div><b id="cMios">0</b><span>Leídos por mí hoy</span></div><div><b id="cTot">0</b><span>Total del fundo hoy</span></div><div><b id="cPend">0</b><span>Por subir</span></div></div>
-    <button class="btn" id="scanBtn" onclick="iniciar()">📶 Empezar a leer pulseras</button>
-    <div style="height:12px"></div>
-    <div id="res"><div class="t">Listo</div><div class="d">Toca "Empezar a leer" y acerca las pulseras a la parte de atrás del celular.</div></div>
-    <div class="card" style="margin-top:12px">
-      <label style="margin-top:0">¿Pulsera dañada? Escribe el DNI</label>
-      <div class="row"><input id="mDni" inputmode="numeric" maxlength="8" placeholder="DNI"><button class="btn" onclick="manual()">Registrar</button></div>
-    </div>
-    <div class="card"><b style="font-size:14px;color:#00692A">Últimas lecturas</b><div class="hist" id="hist"></div></div>
-    <div class="note" id="net"></div>
-  </section>
-</main>
+<h1>Prueba de lectura de pulsera</h1>
+<p>Toca el botón y acerca la pulsera a la parte de atrás del celular. Puedes leer varias seguidas.</p>
+<button id="b">Leer pulsera</button>
+<div id="out">Esperando…</div>
+<p class="n" id="info"></p>
 <script>
-var API='https://script.google.com/macros/s/AKfycbygZa62bPDDAY2vWD1thBi_mNR4UY8yMW3SJe9IZgeZBJIJjKBOgm99Z7zufDZSqUnB/exec';
-var $=function(i){return document.getElementById(i)};
-var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-var SUP=LS.get('alm_sup',null), Q=LS.get('alm_q',[]), H=LS.get('alm_h',[]), leyendo=false, ultimo={d:'',t:0}, enviando=false;
-
-function hoyLima(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
-function horaLima(){return new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())}
-function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
-function dniN(s){s=String(s||'').replace(/\D/g,'');return s.length&&s.length<8?('00000000'+s).slice(-8):s}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-
-function api(body){body.sup=SUP?SUP.dni:body.sup;body.pin=SUP?SUP.pin:body.pin;
-  return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()})}
-
-/* sonido */
-var AC=null;function beep(f,ms,n){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();n=n||1;for(var i=0;i<n;i++){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);var t=AC.currentTime+i*(ms/1000+0.08);g.gain.setValueAtTime(0.25,t);o.start(t);o.stop(t+ms/1000)}}catch(e){}}
-
-/* ---------- login ---------- */
-function login(){var d=dniN($('lDni').value),p=$('lPin').value.trim();$('lMsg').textContent='';
-  if(d.length!==8||!p){$('lMsg').textContent='Escribe tu DNI (8 dígitos) y tu PIN.';return}
-  $('lBtn').disabled=true;$('lBtn').textContent='Verificando…';
-  fetch(API,{method:'POST',body:JSON.stringify({a:'login',sup:d,pin:p})}).then(function(r){return r.json()}).then(function(j){
-    $('lBtn').disabled=false;$('lBtn').textContent='Ingresar';
-    if(!j.ok){$('lMsg').textContent=j.msg||'No se pudo ingresar.';return}
-    SUP={dni:d,pin:p,nombre:j.nombre,area:j.area};LS.set('alm_sup',SUP);contadores(j.hoy);vista()
-  }).catch(function(){$('lBtn').disabled=false;$('lBtn').textContent='Ingresar';$('lMsg').textContent='Sin conexión. Intenta de nuevo cuando tengas señal.'})}
-function salir(){if(Q.length&&!confirmar())return;SUP=null;LS.set('alm_sup',null);location.reload()}
-function confirmar(){$('net').textContent='Tienes '+Q.length+' lectura(s) por subir. Espera a tener señal antes de salir.';return false}
-function vista(){if(SUP){$('vLogin').classList.add('hide');$('vMain').classList.remove('hide');$('salir').classList.remove('hide');$('hsub').textContent=SUP.nombre+' · '+SUP.area;pintaHist();contadores()}
-  else{$('vLogin').classList.remove('hide');$('vMain').classList.add('hide');$('salir').classList.add('hide')}}
-
-/* ---------- lectura NFC ---------- */
-function iniciar(){
-  if(leyendo)return;
-  if(!('NDEFReader' in window)){muestra('err','Este celular no permite leer NFC aquí','Usa Chrome en Android con NFC encendido. Puedes escribir el DNI abajo.');return}
-  var r=new NDEFReader();
-  r.scan().then(function(){leyendo=true;$('scanBtn').textContent='✅ Leyendo… acerca la pulsera';$('scanBtn').classList.add('on','pulse');
-    muestra('','Listo para leer','Acerca la pulsera a la parte de atrás del celular.');
-    r.onreadingerror=function(){muestra('err','No se pudo leer la pulsera','Vuelve a acercarla despacio.');beep(220,250)};
-    r.onreading=function(ev){var txt='';
-      ev.message.records.forEach(function(rec){if(rec.recordType==='text'||rec.recordType==='unknown'||rec.recordType==='mime'){try{txt+=new TextDecoder(rec.encoding||'utf-8').decode(rec.data)}catch(e){}}});
-      var p=txt.split('@'),d=dniN(p[0]),nom=(p[1]||'').trim();
-      if(d.length!==8){muestra('err','Pulsera sin DNI','Escribe el DNI abajo.');beep(220,250);return}
-      leida(d,nom,'NFC')};
-  }).catch(function(e){muestra('err','No se activó la lectura NFC',(e&&e.name==='NotAllowedError')?'Debes permitir el uso de NFC a esta página (aparece un aviso de Chrome).':'Revisa que el NFC esté encendido. Detalle: '+(e&&e.message))})}
-function manual(){var d=dniN($('mDni').value);if(d.length!==8){muestra('err','DNI no válido','Debe tener 8 dígitos.');return}$('mDni').value='';leida(d,'','MANUAL')}
-
-function leida(d,nom,origen){
-  var ahora=Date.now();if(ultimo.d===d&&ahora-ultimo.t<4000)return; ultimo={d:d,t:ahora};
-  var f=hoyLima(),prev=H.filter(function(x){return x.f===f&&x.dni===d&&(x.st==='ok'||x.st==='pend')})[0];
-  if(prev){muestra('rep','⚠ YA ALMORZÓ HOY',(nom||prev.nom||'')+' · DNI '+d,'Registrado a las '+prev.h.slice(0,5));if(navigator.vibrate)navigator.vibrate([120,80,120]);beep(440,140,2);return}
-  var it={id:uid(),dni:d,nom:nom,f:f,h:horaLima(),o:origen};
-  Q.push(it);LS.set('alm_q',Q);
-  H.unshift({id:it.id,dni:d,nom:nom,f:f,h:it.h,st:'pend'});H=H.slice(0,80);LS.set('alm_h',H);
-  muestra('ok','✓ REGISTRADO',nom||('DNI '+d),'DNI '+d+' · '+it.h.slice(0,5));if(navigator.vibrate)navigator.vibrate(150);beep(880,120);
-  pintaHist();contadores();enviar()}
-
-/* ---------- envío con cola (funciona sin señal) ---------- */
-function enviar(){
-  if(enviando||!Q.length||!SUP)return;enviando=true;var lote=Q.slice(0,25);
-  api({a:'reg',items:lote}).then(function(j){enviando=false;
-    if(!j.ok){if(j.auth===false){$('net').textContent='Tu acceso fue desactivado o cambió el PIN. Pide ayuda a Gestión Humana.'}else{$('net').textContent=j.msg||'Error al subir.'}return}
-    var mapa={};j.res.forEach(function(r){mapa[r.id]=r});
-    Q=Q.filter(function(x){return!mapa[x.id]});LS.set('alm_q',Q);
-    H.forEach(function(h){var r=mapa[h.id];if(!r)return;
-      if(r.st==='ok'){h.st='ok';if(r.area)h.area=r.area}
-      else if(r.st==='repetido'){h.st='rep';h.info='Ya registrado a las '+String(r.h).slice(0,5)+' por '+r.sup;
-        if(H[0]&&H[0].id===h.id)muestra('rep','⚠ YA ALMORZÓ HOY',(h.nom||'DNI '+h.dni),'Lo registró '+r.sup+' a las '+String(r.h).slice(0,5));beep(440,140,2)}
-      else{h.st='err';h.info=r.msg||'Error'}});
-    LS.set('alm_h',H);pintaHist();contadores(j.hoy);$('net').textContent='Conectado · último envío '+horaLima().slice(0,5);
-    if(Q.length)setTimeout(enviar,300);
-  }).catch(function(){enviando=false;$('net').textContent='Sin señal: '+Q.length+' lectura(s) guardadas en el celular. Se subirán solas.';contadores()})}
-setInterval(enviar,15000);window.addEventListener('online',enviar);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)enviar()});
-
-/* ---------- pantalla ---------- */
-function muestra(cls,t,n,d){var e=$('res');e.className=cls;e.innerHTML='<div class="t">'+esc(t)+'</div>'+(n?'<div class="n">'+esc(n)+'</div>':'')+(d?'<div class="d">'+esc(d)+'</div>':'')}
-var SRV={mios:null,total:null,fecha:''};
-function contadores(h){if(h){SRV=h}var f=hoyLima(),loc=H.filter(function(x){return x.f===f&&(x.st==='ok'||x.st==='pend')}).length;
-  var pend=Q.length;$('cPend').textContent=pend;
-  $('cMios').textContent=SRV.fecha===f&&SRV.mios!=null?Math.max(SRV.mios+pend,loc):loc;
-  $('cTot').textContent=SRV.fecha===f&&SRV.total!=null?SRV.total+pend:'—'}
-function pintaHist(){var f=hoyLima();$('hist').innerHTML=H.filter(function(x){return x.f===f}).slice(0,30).map(function(x){
-  var s=x.st==='ok'?'<span class="s g">✓ Subido</span>':x.st==='pend'?'<span class="s p">⏳ Por subir</span>':x.st==='rep'?'<span class="s a">⚠ Repetido</span>':'<span class="s r">✗ Error</span>';
-  return'<div><span>'+x.h.slice(0,5)+' · <b>'+esc(x.nom||'DNI '+x.dni)+'</b>'+(x.info?'<br><span class="note">'+esc(x.info)+'</span>':'')+'</span>'+s+'</div>'}).join('')||'<div class="note">Aún no hay lecturas hoy.</div>'}
-
-vista();if(SUP){api({a:'hoy'}).then(function(j){if(j.ok)contadores(j.hoy);else if(j.auth===false){$('net').textContent='Tu acceso ya no está activo.'}}).catch(function(){});enviar()}
+var o=document.getElementById('out');
+function log(t,c){o.innerHTML=c?'<span class="'+c+'">'+t+'</span>':t}
+document.getElementById('info').textContent='NFC web disponible: '+('NDEFReader' in window?'sí':'no')+' · '+navigator.userAgent.slice(0,80);
+document.getElementById('b').onclick=async function(){
+  if(!('NDEFReader' in window)){log('Este navegador no tiene lectura NFC web. Usa Chrome en Android.','err');return}
+  try{
+    var r=new NDEFReader();await r.scan();log('Listo. Acerca la pulsera…');
+    r.onreadingerror=function(){log('Se detectó la pulsera pero no se pudo leer su contenido. Intenta de nuevo.','err')};
+    r.onreading=function(ev){
+      var txt=[];
+      ev.message.records.forEach(function(rec){try{txt.push(rec.recordType+': '+new TextDecoder(rec.encoding||'utf-8').decode(rec.data))}catch(e){txt.push(rec.recordType+': (no se pudo decodificar)')}});
+      if(navigator.vibrate)navigator.vibrate(150);
+      o.innerHTML='<span class="ok">✓ Pulsera leída</span>\n\nContenido: '+(txt.join(' | ')||'(vacío)')+'\nNúmero de chip: '+ev.serialNumber+'\nHora: '+new Date().toLocaleTimeString();
+    };
+  }catch(e){log('Error: '+e.name+' · '+e.message,'err')}
+};
 </script></body></html>

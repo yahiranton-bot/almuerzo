@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba NFC · Almuerzo Edén</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;padding:18px;background:#F4F8F5;color:#1d2b22}
+h1{font-size:20px;color:#00843D;margin:0 0 6px}p{font-size:14px;line-height:1.4}
+button{width:100%;padding:18px;font-size:18px;border:0;border-radius:12px;background:#00843D;color:#fff;margin:10px 0;font-weight:bold}
+#out{background:#fff;border-radius:12px;padding:14px;min-height:90px;font-size:15px;border:1px solid #d5e3d9;white-space:pre-wrap}
+.ok{color:#00843D;font-weight:bold;font-size:22px}.err{color:#E2231A;font-weight:bold}.n{font-size:12px;color:#666}
+</style></head><body>
+<h1>Prueba de lectura de pulsera</h1>
+<p>Toca el botón y acerca la pulsera a la parte de atrás del celular. Puedes leer varias seguidas.</p>
+<button id="b">Leer pulsera</button>
+<div id="out">Esperando…</div>
+<p class="n" id="info"></p>
+<script>
+var o=document.getElementById('out');
+function log(t,c){o.innerHTML=c?'<span class="'+c+'">'+t+'</span>':t}
+document.getElementById('info').textContent='NFC web disponible: '+('NDEFReader' in window?'sí':'no')+' · '+navigator.userAgent.slice(0,80);
+document.getElementById('b').onclick=async function(){
+  if(!('NDEFReader' in window)){log('Este navegador no tiene lectura NFC web. Usa Chrome en Android.','err');return}
+  try{
+    var r=new NDEFReader();await r.scan();log('Listo. Acerca la pulsera…');
+    r.onreadingerror=function(){log('Se detectó la pulsera pero no se pudo leer su contenido. Intenta de nuevo.','err')};
+    r.onreading=function(ev){
+      var txt=[];
+      ev.message.records.forEach(function(rec){try{txt.push(rec.recordType+': '+new TextDecoder(rec.encoding||'utf-8').decode(rec.data))}catch(e){txt.push(rec.recordType+': (no se pudo decodificar)')}});
+      if(navigator.vibrate)navigator.vibrate(150);
+      o.innerHTML='<span class="ok">✓ Pulsera leída</span>\n\nContenido: '+(txt.join(' | ')||'(vacío)')+'\nNúmero de chip: '+ev.serialNumber+'\nHora: '+new Date().toLocaleTimeString();
+    };
+  }catch(e){log('Error: '+e.name+' · '+e.message,'err')}
+};
+</script></body></html>
